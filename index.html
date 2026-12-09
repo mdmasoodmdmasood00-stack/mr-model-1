@@ -1,109 +1,182 @@
 <!DOCTYPE html>
-<script src="config.js"></script>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MR Model 1.0</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  color: #172033;
-}
-header {
-  background: #123b75;
-  color: white;
-  text-align: center;
-  padding: 30px 15px;
-}
-header h1 {
-  margin: 0;
-  font-size: 30px;
-}
-nav {
-  background: #09264d;
-  padding: 15px;
-  text-align: center;
-}
-nav a {
-  color: white;
-  text-decoration: none;
-  margin: 8px;
-}
-.hero {
-  background: white;
-  text-align: center;
-  padding: 40px 20px;
-}
-.hero h2 {
-  color: #123b75;
-}
-.container {
-  max-width: 850px;
-  margin: auto;
-  padding: 15px;
-}
-.card {
-  background: white;
-  padding: 22px;
-  margin: 15px 0;
-  border-radius: 12px;
-}
-.card h3 {
-  color: #123b75;
-}
-footer {
-  background: #09264d;
-  color: white;
-  text-align: center;
-  padding: 20px;
-}
+body{font-family:Arial,sans-serif;background:#f2f6fc;margin:0;color:#17243a}
+header{background:#0756b5;color:white;padding:20px;text-align:center}
+main{max-width:700px;margin:auto;padding:14px}
+section{background:white;padding:17px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e3}
+input,textarea,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #ccd3df;border-radius:7px;font-size:16px}
+button{background:#0756b5;color:white;border:0;font-weight:bold}
+button.secondary{background:#52647b}
+.hidden{display:none}
+.task{border:1px solid #dce3ed;padding:12px;margin:10px 0;border-radius:8px}
+small{color:#64748b}
 </style>
 </head>
 <body>
-
 <header>
-<h1>MR Model 1.0</h1>
+<h2>MR Model 1.0</h2>
 <p>শিখুন, দক্ষতা বাড়ান, এগিয়ে যান</p>
 </header>
-
-<nav>
-<a href="#home">হোম</a>
-<a href="#classes">ক্লাস</a>
-<a href="#work">কাজ শেখা</a>
-<a href="#about">আমাদের সম্পর্কে</a>
-</nav>
-
-<section class="hero" id="home">
-<h2>স্বাগতম MR Model 1.0-এ</h2>
-<p>এখানে নতুন নতুন ডিজিটাল কাজ শেখার এবং নিজের দক্ষতা বাড়ানোর সুযোগ থাকবে।</p>
+<main>
+<section>
+<h3>স্বাগতম MR Model 1.0-এ</h3>
+<p>ডিজিটাল দক্ষতা শিখুন, অনুশীলন করুন এবং নিজের কাজের নমুনা তৈরি করুন।</p>
+<p><small>এটি শেখা ও কাজ জমা দেওয়ার প্ল্যাটফর্ম। কাজ জমা দিলেই আয় বা পেমেন্ট নিশ্চিত হয় না। কোনো টাকা জমা দেবেন না।</small></p>
 </section>
 
-<div class="container">
-
-<section class="card" id="classes">
-<h3>📚 প্রশিক্ষণ ক্লাস</h3>
-<p>ভিডিও এডিটিং, ছবি ডিজাইন এবং অনলাইন কাজের প্রাথমিক শিক্ষা।</p>
+<section id="account">
+<h3>সদস্য অ্যাকাউন্ট</h3>
+<input id="email" type="email" placeholder="আপনার ইমেইল">
+<input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
+<button onclick="signup()">নতুন অ্যাকাউন্ট খুলুন</button>
+<button class="secondary" onclick="login()">লগইন করুন</button>
+<p id="message"></p>
 </section>
 
-<section class="card" id="work">
-<h3>💻 কাজ শেখার বিভাগ</h3>
-<p>মোবাইল দিয়ে বিভিন্ন ডিজিটাল কাজ শেখার নির্দেশনা এখানে প্রকাশ করা হবে।</p>
+<section id="member" class="hidden">
+<h3>সদস্য ড্যাশবোর্ড</h3>
+<p id="welcome"></p>
+<button class="secondary" onclick="logout()">লগআউট</button>
+<h3>প্রকাশিত কাজ</h3>
+<div id="tasks">কাজ লোড হচ্ছে...</div>
+<h3>কাজ জমা দিন</h3>
+<select id="taskChoice"><option value="">কাজ নির্বাচন করুন</option></select>
+<textarea id="submission" placeholder="আপনার কাজের লিংক বা বিবরণ লিখুন"></textarea>
+<button onclick="submitWork()">কাজ জমা দিন</button>
+<h3>আমার জমা দেওয়া কাজ</h3>
+<div id="mySubmissions"></div>
 </section>
 
-<section class="card" id="about">
+<section id="admin" class="hidden">
+<h3>অ্যাডমিন প্যানেল</h3>
+<h4>নতুন কাজ প্রকাশ করুন</h4>
+<input id="taskTitle" placeholder="কাজের নাম">
+<textarea id="taskDescription" placeholder="কাজের নির্দেশনা"></textarea>
+<button onclick="addTask()">কাজ প্রকাশ করুন</button>
+<h4>সদস্যদের জমা দেওয়া কাজ</h4>
+<div id="reviewList"></div>
+</section>
+
+<section>
+<h3>📚 প্রশিক্ষণ</h3>
+<p>ভিডিও এডিটিং, ছবি ডিজাইন এবং অনলাইন কাজের প্রাথমিক শিক্ষা এখানে প্রকাশ করা হবে।</p>
+<p>প্রশিক্ষণের লিংক অ্যাডমিন পরে যুক্ত করবেন।</p>
+</section>
+
+<section>
 <h3>আমাদের সম্পর্কে</h3>
 <p>MR Model 1.0 একটি অনলাইন শিক্ষা ও দক্ষতা উন্নয়নের উদ্যোগ।</p>
+<p>সহায়তা ও প্রশিক্ষণের যোগাযোগের তথ্য পরে যুক্ত করা হবে।</p>
 </section>
+<p style="text-align:center">© 2026 MR Model 1.0</p>
+</main>
 
-</div>
-
-<footer>
-<p>© 2026 MR Model 1.0</p>
-<p>সবার জন্য শেখার সুযোগ</p>
-</footer>
-
+<script>
+let db=null,user=null,role="member";
+const msg=t=>document.getElementById("message").textContent=t;
+function start(){
+ const c=window.MR_CONFIG;
+ if(!c||!c.SUPABASE_URL||!c.SUPABASE_ANON_KEY){
+  msg("config.js-এ Project URL ও Publishable Key বসানো নেই।");return;
+ }
+ if(c.SUPABASE_ANON_KEY.startsWith("sb_secret_")){
+  msg("Secret Key ব্যবহার করা যাবে না। Publishable Key দিন।");return;
+ }
+ db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
+ db.auth.getSession().then(({data})=>{if(data.session)loadUser(data.session.user)});
+}
+async function signup(){
+ if(!db)return msg("সাইটের সংযোগ সেট করা নেই।");
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(password.length<8)return msg("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
+ const {error}=await db.auth.signUp({email,password});
+ msg(error?error.message:"রেজিস্ট্রেশন হয়েছে। ইমেইল নিশ্চিত করতে হতে পারে।");
+}
+async function login(){
+ if(!db)return msg("সাইটের সংযোগ সেট করা নেই।");
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error)return msg(error.message);
+ loadUser(data.user);
+}
+async function loadUser(u){
+ user=u;
+ const {data:p,error}=await db.from("profiles").select("role").eq("id",u.id).maybeSingle();
+ if(error){msg("প্রোফাইল লোড হয়নি: "+error.message);return;}
+ role=p?.role||"member";
+ document.getElementById("account").classList.add("hidden");
+ document.getElementById("member").classList.remove("hidden");
+ document.getElementById("welcome").textContent="স্বাগতম, "+u.email;
+ if(role==="admin")document.getElementById("admin").classList.remove("hidden");
+ await loadTasks();await loadMine();
+ if(role==="admin")await loadReviews();
+}
+async function logout(){
+ await db.auth.signOut();location.reload();
+}
+async function loadTasks(){
+ const {data,error}=await db.from("tasks").select("*").eq("is_active",true).order("created_at",{ascending:false});
+ if(error){document.getElementById("tasks").textContent=error.message;return;}
+ const box=document.getElementById("tasks"),sel=document.getElementById("taskChoice");
+ box.innerHTML="";sel.innerHTML='<option value="">কাজ নির্বাচন করুন</option>';
+ (data||[]).forEach(t=>{
+  box.innerHTML+=`<div class="task"><b>${safe(t.title)}</b><p>${safe(t.description||"")}</p></div>`;
+  sel.innerHTML+=`<option value="${t.id}">${safe(t.title)}</option>`;
+ });
+ if(!data?.length)box.textContent="এখনো কোনো কাজ প্রকাশ করা হয়নি।";
+}
+async function submitWork(){
+ const task_id=document.getElementById("taskChoice").value;
+ const content=document.getElementById("submission").value.trim();
+ if(!task_id||!content)return alert("কাজ নির্বাচন করে বিবরণ লিখুন।");
+ const {error}=await db.from("submissions").insert({task_id,user_id:user.id,content,status:"pending"});
+ if(error)return alert(error.message);
+ alert("আপনার কাজ জমা হয়েছে।");document.getElementById("submission").value="";
+ await loadMine();
+}
+async function loadMine(){
+ const {data,error}=await db.from("submissions").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ const box=document.getElementById("mySubmissions");
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML=(data||[]).map(s=>`<div class="task">${safe(s.content)}<p>অবস্থা: ${safe(s.status)}</p>${s.admin_note?`<small>অ্যাডমিন মন্তব্য: ${safe(s.admin_note)}</small>`:""}</div>`).join("")||"এখনো কোনো কাজ জমা দেননি।";
+}
+async function addTask(){
+ const title=document.getElementById("taskTitle").value.trim();
+ const description=document.getElementById("taskDescription").value.trim();
+ if(!title)return alert("কাজের নাম লিখুন।");
+ const {error}=await db.from("tasks").insert({title,description,is_active:true,created_by:user.id,status:"active"});
+ if(error)return alert(error.message);
+ alert("কাজ প্রকাশ হয়েছে।");await loadTasks();
+}
+async function loadReviews(){
+ const {data,error}=await db.from("submissions").select("*").order("created_at",{ascending:false});
+ const box=document.getElementById("reviewList");
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML="";
+ for(const s of (data||[])){
+  box.innerHTML+=`<div class="task"><p>${safe(s.content)}</p><p>সদস্য: ${safe(s.user_id)}</p><p>অবস্থা: ${safe(s.status)}</p><textarea id="note${s.id}" placeholder="অ্যাডমিন মন্তব্য">${safe(s.admin_note||"")}</textarea><button onclick="review('${s.id}','approved')">অনুমোদন</button><button class="secondary" onclick="review('${s.id}','rejected')">প্রত্যাখ্যান</button></div>`;
+ }
+ if(!data?.length)box.textContent="এখনো কোনো কাজ জমা পড়েনি।";
+}
+async function review(id,status){
+ const admin_note=document.getElementById("note"+id).value;
+ const {error}=await db.from("submissions").update({status,admin_note}).eq("id",id);
+ if(error)return alert(error.message);
+ alert("পর্যালোচনা সংরক্ষণ হয়েছে।");await loadReviews();
+}
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+start();
+</script>
 </body>
 </html>
