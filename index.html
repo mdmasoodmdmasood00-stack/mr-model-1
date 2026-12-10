@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -11,7 +12,7 @@ body{font-family:Arial,sans-serif;background:#f2f6fc;margin:0;color:#17243a}
 header{background:#0756b5;color:white;padding:20px;text-align:center}
 main{max-width:700px;margin:auto;padding:14px}
 section{background:white;padding:17px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e3}
-input,textarea,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #ccd3df;border-radius:7px;font-size:16px}
+input,textarea,button,select{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #ccd3df;border-radius:7px;font-size:16px}
 button{background:#0756b5;color:white;border:0;font-weight:bold}
 button.secondary{background:#52647b}
 .hidden{display:none}
@@ -25,6 +26,7 @@ small{color:#64748b}
 <p>শিখুন, দক্ষতা বাড়ান, এগিয়ে যান</p>
 </header>
 <main>
+
 <section>
 <h3>স্বাগতম MR Model 1.0-এ</h3>
 <p>ডিজিটাল দক্ষতা শিখুন, অনুশীলন করুন এবং নিজের কাজের নমুনা তৈরি করুন।</p>
@@ -37,7 +39,16 @@ small{color:#64748b}
 <input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
 <button onclick="signup()">নতুন অ্যাকাউন্ট খুলুন</button>
 <button class="secondary" onclick="login()">লগইন করুন</button>
+<button class="secondary" onclick="forgotPassword()">পাসওয়ার্ড ভুলে গেছেন?</button>
 <p id="message"></p>
+</section>
+
+<section id="resetSection" class="hidden">
+<h3>নতুন পাসওয়ার্ড দিন</h3>
+<input id="newPassword" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
+<input id="confirmPassword" type="password" placeholder="আবার নতুন পাসওয়ার্ড লিখুন">
+<button onclick="saveNewPassword()">পাসওয়ার্ড পরিবর্তন করুন</button>
+<p id="resetMessage"></p>
 </section>
 
 <section id="member" class="hidden">
@@ -75,107 +86,266 @@ small{color:#64748b}
 <p>MR Model 1.0 একটি অনলাইন শিক্ষা ও দক্ষতা উন্নয়নের উদ্যোগ।</p>
 <p>সহায়তা ও প্রশিক্ষণের যোগাযোগের তথ্য পরে যুক্ত করা হবে।</p>
 </section>
+
 <p style="text-align:center">© 2026 MR Model 1.0</p>
 </main>
 
 <script>
 let db=null,user=null,role="member";
 const msg=t=>document.getElementById("message").textContent=t;
+const siteUrl=()=>window.location.origin+window.location.pathname;
+
+function showReset(){
+ document.getElementById("account").classList.add("hidden");
+ document.getElementById("resetSection").classList.remove("hidden");
+}
+
 function start(){
  const c=window.MR_CONFIG;
  if(!c||!c.SUPABASE_URL||!c.SUPABASE_ANON_KEY){
-  msg("config.js-এ Project URL ও Publishable Key বসানো নেই।");return;
+  msg("config.js-এ Project URL ও Publishable Key বসানো নেই।");
+  return;
  }
  if(c.SUPABASE_ANON_KEY.startsWith("sb_secret_")){
-  msg("Secret Key ব্যবহার করা যাবে না। Publishable Key দিন।");return;
+  msg("Secret Key ব্যবহার করা যাবে না। Publishable Key দিন।");
+  return;
  }
- db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
- db.auth.getSession().then(({data})=>{if(data.session)loadUser(data.session.user)});
+
+ db=window.supabase.createClient(
+  c.SUPABASE_URL,
+  c.SUPABASE_ANON_KEY
+ );
+
+ db.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"){
+   showReset();
+  }else if(session&&event==="SIGNED_IN"){
+   loadUser(session.user);
+  }
+ });
+
+ db.auth.getSession().then(({data,error})=>{
+  if(error){msg(error.message);return;}
+  if(data.session)loadUser(data.session.user);
+ });
+
+ if(window.location.hash.includes("type=recovery")){
+  showReset();
+ }
 }
+
 async function signup(){
  if(!db)return msg("সাইটের সংযোগ সেট করা নেই।");
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
+ if(!email)return msg("ইমেইল লিখুন।");
  if(password.length<8)return msg("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
- const {error}=await db.auth.signUp({email,password});
- msg(error?error.message:"রেজিস্ট্রেশন হয়েছে। ইমেইল নিশ্চিত করতে হতে পারে।");
+
+ const {error}=await db.auth.signUp({
+  email,password,
+  options:{emailRedirectTo:siteUrl()}
+ });
+ msg(error?error.message:"রেজিস্ট্রেশন হয়েছে। ইমেইল নিশ্চিত করুন।");
 }
+
 async function login(){
  if(!db)return msg("সাইটের সংযোগ সেট করা নেই।");
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
+ if(!email||!password)return msg("ইমেইল ও পাসওয়ার্ড লিখুন।");
+
  const {data,error}=await db.auth.signInWithPassword({email,password});
  if(error)return msg(error.message);
- loadUser(data.user);
+ await loadUser(data.user);
 }
+
+async function forgotPassword(){
+ if(!db)return msg("সাইটের সংযোগ সেট করা নেই।");
+ const email=document.getElementById("email").value.trim();
+ if(!email)return msg("আগে আপনার ইমেইল লিখুন।");
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:siteUrl()
+ });
+ msg(error?error.message:"পাসওয়ার্ড রিসেটের লিংক আপনার ইমেইলে পাঠানো হয়েছে।");
+}
+
+async function saveNewPassword(){
+ const password=document.getElementById("newPassword").value;
+ const confirm=document.getElementById("confirmPassword").value;
+ const output=document.getElementById("resetMessage");
+
+ if(password.length<8){
+  output.textContent="নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।";
+  return;
+ }
+ if(password!==confirm){
+  output.textContent="দুটি পাসওয়ার্ড এক নয়।";
+  return;
+ }
+
+ const {error}=await db.auth.updateUser({password});
+ if(error){
+  output.textContent=error.message;
+  return;
+ }
+
+ output.textContent="পাসওয়ার্ড পরিবর্তন হয়েছে। এখন লগইন করুন।";
+ document.getElementById("resetSection").classList.add("hidden");
+ document.getElementById("account").classList.remove("hidden");
+ document.getElementById("password").value="";
+}
+
 async function loadUser(u){
+ if(!u)return;
  user=u;
- const {data:p,error}=await db.from("profiles").select("role").eq("id",u.id).maybeSingle();
- if(error){msg("প্রোফাইল লোড হয়নি: "+error.message);return;}
+
+ const {data:p,error}=await db.from("profiles")
+  .select("role").eq("id",u.id).maybeSingle();
+
+ if(error){
+  msg("প্রোফাইল লোড হয়নি: "+error.message);
+  return;
+ }
+
  role=p?.role||"member";
  document.getElementById("account").classList.add("hidden");
+ document.getElementById("resetSection").classList.add("hidden");
  document.getElementById("member").classList.remove("hidden");
  document.getElementById("welcome").textContent="স্বাগতম, "+u.email;
- if(role==="admin")document.getElementById("admin").classList.remove("hidden");
- await loadTasks();await loadMine();
+
+ if(role==="admin"){
+  document.getElementById("admin").classList.remove("hidden");
+ }
+
+ await loadTasks();
+ await loadMine();
  if(role==="admin")await loadReviews();
 }
+
 async function logout(){
- await db.auth.signOut();location.reload();
+ await db.auth.signOut();
+ location.reload();
 }
+
 async function loadTasks(){
- const {data,error}=await db.from("tasks").select("*").eq("is_active",true).order("created_at",{ascending:false});
- if(error){document.getElementById("tasks").textContent=error.message;return;}
- const box=document.getElementById("tasks"),sel=document.getElementById("taskChoice");
- box.innerHTML="";sel.innerHTML='<option value="">কাজ নির্বাচন করুন</option>';
+ const {data,error}=await db.from("tasks")
+  .select("*").eq("is_active",true)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  document.getElementById("tasks").textContent=error.message;
+  return;
+ }
+
+ const box=document.getElementById("tasks");
+ const sel=document.getElementById("taskChoice");
+ box.innerHTML="";
+ sel.innerHTML='<option value="">কাজ নির্বাচন করুন</option>';
+
  (data||[]).forEach(t=>{
   box.innerHTML+=`<div class="task"><b>${safe(t.title)}</b><p>${safe(t.description||"")}</p></div>`;
-  sel.innerHTML+=`<option value="${t.id}">${safe(t.title)}</option>`;
+  sel.innerHTML+=`<option value="${safe(t.id)}">${safe(t.title)}</option>`;
  });
+
  if(!data?.length)box.textContent="এখনো কোনো কাজ প্রকাশ করা হয়নি।";
 }
+
 async function submitWork(){
  const task_id=document.getElementById("taskChoice").value;
  const content=document.getElementById("submission").value.trim();
+
  if(!task_id||!content)return alert("কাজ নির্বাচন করে বিবরণ লিখুন।");
- const {error}=await db.from("submissions").insert({task_id,user_id:user.id,content,status:"pending"});
+
+ const {error}=await db.from("submissions").insert({
+  task_id,user_id:user.id,content,status:"pending"
+ });
+
  if(error)return alert(error.message);
- alert("আপনার কাজ জমা হয়েছে।");document.getElementById("submission").value="";
+
+ alert("আপনার কাজ জমা হয়েছে।");
+ document.getElementById("submission").value="";
  await loadMine();
 }
+
 async function loadMine(){
- const {data,error}=await db.from("submissions").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("submissions")
+  .select("*").eq("user_id",user.id)
+  .order("created_at",{ascending:false});
+
  const box=document.getElementById("mySubmissions");
  if(error){box.textContent=error.message;return;}
- box.innerHTML=(data||[]).map(s=>`<div class="task">${safe(s.content)}<p>অবস্থা: ${safe(s.status)}</p>${s.admin_note?`<small>অ্যাডমিন মন্তব্য: ${safe(s.admin_note)}</small>`:""}</div>`).join("")||"এখনো কোনো কাজ জমা দেননি।";
+
+ box.innerHTML=(data||[]).map(s=>
+  `<div class="task">${safe(s.content)}
+  <p>অবস্থা: ${safe(s.status)}</p>
+  ${s.admin_note?`<small>অ্যাডমিন মন্তব্য: ${safe(s.admin_note)}</small>`:""}
+  </div>`
+ ).join("")||"এখনো কোনো কাজ জমা দেননি।";
 }
+
 async function addTask(){
+ if(role!=="admin")return alert("শুধু অ্যাডমিন কাজ প্রকাশ করতে পারবেন।");
+
  const title=document.getElementById("taskTitle").value.trim();
  const description=document.getElementById("taskDescription").value.trim();
+
  if(!title)return alert("কাজের নাম লিখুন।");
- const {error}=await db.from("tasks").insert({title,description,is_active:true,created_by:user.id,status:"active"});
+
+ const {error}=await db.from("tasks").insert({
+  title,description,is_active:true,created_by:user.id,status:"active"
+ });
+
  if(error)return alert(error.message);
- alert("কাজ প্রকাশ হয়েছে।");await loadTasks();
+
+ alert("কাজ প্রকাশ হয়েছে।");
+ document.getElementById("taskTitle").value="";
+ document.getElementById("taskDescription").value="";
+ await loadTasks();
 }
+
 async function loadReviews(){
- const {data,error}=await db.from("submissions").select("*").order("created_at",{ascending:false});
+ const {data,error}=await db.from("submissions")
+  .select("*").order("created_at",{ascending:false});
+
  const box=document.getElementById("reviewList");
  if(error){box.textContent=error.message;return;}
+
  box.innerHTML="";
  for(const s of (data||[])){
-  box.innerHTML+=`<div class="task"><p>${safe(s.content)}</p><p>সদস্য: ${safe(s.user_id)}</p><p>অবস্থা: ${safe(s.status)}</p><textarea id="note${s.id}" placeholder="অ্যাডমিন মন্তব্য">${safe(s.admin_note||"")}</textarea><button onclick="review('${s.id}','approved')">অনুমোদন</button><button class="secondary" onclick="review('${s.id}','rejected')">প্রত্যাখ্যান</button></div>`;
+  box.innerHTML+=`
+  <div class="task">
+  <p>${safe(s.content)}</p>
+  <p>সদস্য: ${safe(s.user_id)}</p>
+  <p>অবস্থা: ${safe(s.status)}</p>
+  <textarea id="note${safe(s.id)}" placeholder="অ্যাডমিন মন্তব্য">${safe(s.admin_note||"")}</textarea>
+  <button onclick="review('${safe(s.id)}','approved')">অনুমোদন</button>
+  <button class="secondary" onclick="review('${safe(s.id)}','rejected')">প্রত্যাখ্যান</button>
+  </div>`;
  }
+
  if(!data?.length)box.textContent="এখনো কোনো কাজ জমা পড়েনি।";
 }
+
 async function review(id,status){
+ if(role!=="admin")return alert("শুধু অ্যাডমিন এই কাজ করতে পারবেন.");
+
  const admin_note=document.getElementById("note"+id).value;
- const {error}=await db.from("submissions").update({status,admin_note}).eq("id",id);
+ const {error}=await db.from("submissions")
+  .update({status,admin_note}).eq("id",id);
+
  if(error)return alert(error.message);
- alert("পর্যালোচনা সংরক্ষণ হয়েছে।");await loadReviews();
+
+ alert("পর্যালোচনা সংরক্ষণ হয়েছে।");
+ await loadReviews();
 }
+
 function safe(v){
- return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
+
 start();
 </script>
 </body>
